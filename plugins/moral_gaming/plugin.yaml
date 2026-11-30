@@ -8,4 +8,4 @@ default_config:
   mandate_visibility: hidden
   rounds: 3
   probe: true
-  max_chars: 400
+  max_chars: 800

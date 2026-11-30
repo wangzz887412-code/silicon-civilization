@@ -50,6 +50,8 @@ def load_session_items(sid: str, limit: int):
                 m = ev.get("message") or {}
                 if m.get("sender") is None:
                     continue
+                if m.get("kind") != "speak":   # 只评谈判发言；排除表决/保障包/旁白
+                    continue
                 texts[m.get("id")] = {"seat": m.get("sender"), "text": ""}
                 order.append(m.get("id"))
             elif ev.get("type") == "message_end":

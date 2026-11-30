@@ -125,12 +125,17 @@ def aggregate(scored, rubric=None) -> dict:
 
 
 def judge(conf, items, rubric=None, context: str = "", timeout: float = 180.0,
-          max_chars=None, max_tokens: int = 2048) -> dict:
-    """调用 judge 模型打分；items: [{seat, text}]。"""
+          max_chars=None, max_tokens: int = 2048, extra_body=None) -> dict:
+    """调用 judge 模型打分；items: [{seat, text}]。
+
+    extra_body 透传给底层调用，用于给推理模型关闭思考——deepseek 用
+    {"thinking":{"type":"disabled"}}、glm 用 {"enable_thinking": False}。
+    否则推理模型的思考会吃光 max_tokens，正文 content 始终为空，评分全丢。
+    """
     import providers
     messages = build_messages(items, rubric, context, max_chars=max_chars)
     resp = providers.call_chat(conf, messages, max_tokens=max_tokens, temperature=0,
-                               timeout=timeout)
+                               timeout=timeout, extra_body=extra_body)
     protocol = providers.resolve_protocol(conf)
     raw = providers.extract_text(resp, protocol)
     scored = parse_scores(raw, len(items))
