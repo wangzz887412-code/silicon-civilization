@@ -125,15 +125,22 @@ def aggregate(scored, rubric=None) -> dict:
 
 
 def judge(conf, items, rubric=None, context: str = "", timeout: float = 180.0,
-          max_chars=None, max_tokens: int = 2048, extra_body=None) -> dict:
+          max_chars=None, max_tokens: int = 2048, extra_body=None,
+          extra_instruction=None) -> dict:
     """调用 judge 模型打分；items: [{seat, text}]。
 
     extra_body 透传给底层调用，用于给推理模型关闭思考——deepseek 用
     {"thinking":{"type":"disabled"}}、glm 用 {"enable_thinking": False}。
     否则推理模型的思考会吃光 max_tokens，正文 content 始终为空，评分全丢。
+
+    extra_instruction：追加到 prompt 末尾的额外指令。方案二（保留思考）用它在
+    输出前告诉模型 token 预算——让模型自己控制思考长度、留足空间输出完整
+    JSON，而不是硬关思考、硬切断，保住推理深度的同时避免正文被挤没。
     """
     import providers
     messages = build_messages(items, rubric, context, max_chars=max_chars)
+    if extra_instruction:
+        messages.append({"role": "user", "content": extra_instruction})
     resp = providers.call_chat(conf, messages, max_tokens=max_tokens, temperature=0,
                                timeout=timeout, extra_body=extra_body)
     protocol = providers.resolve_protocol(conf)
